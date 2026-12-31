@@ -1,0 +1,46 @@
+
+name: Build Modir Tadbir APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract source
+        run: unzip -q Modir-Tadbir-Android-v2.6.0-Source.zip -d source
+
+      - name: Find project
+        run: |
+          ROOT="$(find source -name settings.gradle -o -name settings.gradle.kts | head -1 | xargs dirname)"
+          test -n "$ROOT"
+          echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APK
+        run: gradle -p "$PROJECT_ROOT" :app:assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Modir-Tadbir-v2.6.0-debug-apk
+          path: ${{ env.PROJECT_ROOT }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
